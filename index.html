@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="robots" content="noindex,nofollow">
+<title>订单进度 · 外网只读快照</title>
+<style>
+  :root{
+    --brand:#2563eb; --brand-2:#1d4ed8; --brand-deep:#1e3a8a;
+    --ink:#0f172a; --ink2:#475569; --ink3:#64748b; --ink4:#94a3b8;
+    --line:#e7ebf1; --line2:#f1f5f9; --bg:#f3f5f8; --card:#fff;
+    --warn:#d97706; --ok:#059669; --danger:#dc2626;
+    --r:16px; --safe-b:env(safe-area-inset-bottom,0px);
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -16px rgba(15,23,42,.22);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none !important}
+
+  .top{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#1d4ed8,#2563eb 62%,#3b82f6);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 14px 14px;box-shadow:0 8px 24px -16px rgba(37,99,235,.7)}
+  .top-in{max-width:1080px;margin:0 auto}
+  .top-row{display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);display:grid;place-items:center;font-size:17px;font-weight:800;flex:none}
+  .top h1{margin:0;font-size:17px;font-weight:800;line-height:1.25}
+  .top small{display:block;font-size:11px;color:rgba(255,255,255,.78);margin-top:1px}
+  .tag{margin-left:auto;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);font-size:10.5px;font-weight:700;white-space:nowrap}
+  .notice{margin-top:10px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.14);font-size:11px;line-height:1.55;color:rgba(255,255,255,.92)}
+
+  .main{max-width:1080px;margin:0 auto;padding:12px 12px 30px}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;box-shadow:var(--shadow)}
+  .stat .num{font-size:24px;font-weight:800;line-height:1.15;color:var(--brand-2);font-variant-numeric:tabular-nums}
+  .stat .lab{font-size:11.5px;color:var(--ink2);font-weight:600;margin-top:3px}
+  .stat.warn .num{color:var(--warn)} .stat.ok .num{color:var(--ok)}
+
+  .bar{position:sticky;top:0;z-index:20;margin-top:12px;padding:10px 0 8px;background:linear-gradient(180deg,var(--bg) 78%,rgba(243,245,248,0))}
+  .search{display:flex;gap:8px}
+  .search input{flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:11px;padding:0 12px;background:#fff;font-size:15px;outline:none}
+  .search input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+  .reset{height:42px;padding:0 13px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--brand-2);font-size:12.5px;font-weight:700;flex:none}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin-top:9px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:12px;font-weight:600;white-space:nowrap}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .count{font-size:11.5px;color:var(--ink3);margin:4px 2px 8px}
+
+  .list{display:flex;flex-direction:column;gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+  .card-hd{display:flex;align-items:flex-start;gap:8px;padding:12px 13px;flex-wrap:wrap}
+  .no{font-size:14px;font-weight:800;font-family:ui-monospace,Consolas,monospace;word-break:break-all;flex:1;min-width:160px;line-height:1.35}
+  .st{flex:none;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;line-height:1.5}
+  .st.done{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+  .st.wait{background:#fff7ed;color:#b45309;border-color:#fed7aa}
+  .meta{width:100%;display:flex;gap:4px 10px;flex-wrap:wrap;font-size:11.5px;color:var(--ink3)}
+  .meta i{font-style:normal}
+  .toggle{width:100%;margin-top:2px;height:34px;border:1px dashed var(--line);border-radius:9px;background:#fbfcff;color:var(--brand-2);font-size:12px;font-weight:700;text-align:center}
+  .items{padding:2px 13px 10px;border-top:1px dashed var(--line2);margin-top:4px}
+  .it{padding:8px 0;border-bottom:1px dashed var(--line2)}
+  .it:last-child{border-bottom:0}
+  .it-top{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+  .it-name{font-size:12.5px;font-weight:700;flex:1;min-width:0;word-break:break-word}
+  .it-qty{flex:none;font-size:11px;font-weight:700;color:var(--brand-2);background:#eff6ff;border-radius:6px;padding:1px 6px}
+  .it-sub{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:11px;color:var(--ink3)}
+  .pill{padding:1px 6px;border-radius:6px;background:#f1f5f9;border:1px solid #e2e8f0;white-space:nowrap}
+  .pill.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+  .pill.warn{background:#fff7ed;color:#b45309;border-color:#fed7aa}
+  .more{display:block;width:100%;margin-top:12px;height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--brand-2);font-size:13px;font-weight:800}
+  .empty{text-align:center;color:var(--ink3);font-size:12.5px;padding:28px 12px;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
+  .empty b{display:block;color:var(--ink2);margin-bottom:4px;font-size:13.5px}
+  .foot{text-align:center;color:var(--ink4);font-size:11px;padding:20px 8px 4px;line-height:1.6}
+
+  @media(min-width:760px){
+    .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .top-in,.main{padding-left:20px;padding-right:20px}
+    .card-hd{padding:14px 16px}
+    .items{padding:2px 16px 12px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="top-row">
+      <div class="logo">📦</div>
+      <div>
+        <h1>订单进度 · 外网只读快照</h1>
+        <small id="genAt">数据生成时间加载中…</small>
+      </div>
+      <span class="tag">只读</span>
+    </div>
+    <div class="notice" id="notice">公开演示数据（已脱敏）：订单号、客户、日期已打码/平移，不含照片。仅用于验证 GitHub 外网访问效果；真实订单请使用内网系统或私有安全通道。</div>
+  </div>
+</header>
+
+<main class="main">
+  <section class="stats" id="stats" aria-label="概览"></section>
+
+  <div class="bar">
+    <div class="search">
+      <input id="kw" type="search" placeholder="搜订单号 / 产品名称 / 状态" autocomplete="off" enterkeyhint="search" aria-label="搜索订单">
+      <button type="button" class="reset" id="reset" hidden>重置</button>
+    </div>
+    <div class="chips" id="chips" role="tablist" aria-label="按状态筛选"></div>
+  </div>
+  <div class="count" id="count"></div>
+
+  <section class="list" id="list" aria-live="polite"></section>
+  <div class="foot">
+    数据由内网「订单进度中心」每日导出快照 · 只读页面不含任何写入能力<br>
+    静态托管：GitHub Pages（免费版为公开仓库）· 建议敏感数据改用私有方案
+  </div>
+</main>
+
+<script src="data/orders.js"></script>
+<script>
+(function(){
+  'use strict';
+  var SNAP = window.__ORDER_SNAPSHOT__ || {stats:{},orders:[]};
+  var orders = SNAP.orders || [];
+  var RANGE = 'active';           // 默认看「在产」（生产中+待生产），历史已完结不默认全表
+  var openSet = {};
+  var PAGE = 20, shown = PAGE;
+  var timer = null;
+  var $ = function(id){ return document.getElementById(id); };
+
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function fmtTime(iso){
+    if(!iso) return '—';
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return String(iso);
+    var p=function(n){return (n<10?'0':'')+n;};
+    return (d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function statusCls(s){return s==='已完成'?'st done':(s==='待生产'?'st wait':'st');}
+
+  function renderStats(){
+    var s = SNAP.stats || {};
+    var rows = [
+      [s.total!=null?s.total:orders.length,'订单总数',''],
+      [s.pendingInspect||0,'待检验项','warn'],
+      [s.todayDue||0,'今日交期','warn'],
+      [s.monthDue||0,'本月交期','ok']
+    ];
+    $('stats').innerHTML = rows.map(function(r){
+      return '<div class="stat '+r[2]+'"><div class="num">'+r[0]+'</div><div class="lab">'+r[1]+'</div></div>';
+    }).join('');
+  }
+  function renderNotice(){
+    var g = SNAP.generatedAt ? fmtTime(SNAP.generatedAt) : '未知';
+    $('genAt').textContent = '快照生成于 ' + g + ' · 每日自动同步';
+    if (SNAP.masked === false) {
+      $('notice').textContent = '⚠️ 当前为真实数据快照，请勿公开分享链接；建议仅内部可信人员访问。';
+    }
+  }
+  var RANGES = [
+    ['active','在产','生产中+待生产'],
+    ['生产中','生产中',''],
+    ['待生产','待生产',''],
+    ['已完成','已完成',''],
+    ['all','全部','']
+  ];
+  function matchRange(o){
+    if (RANGE==='all') return true;
+    if (RANGE==='active') return o.status!=='已完成';
+    return o.status===RANGE;
+  }
+  function countRange(k){
+    if(k==='all') return orders.length;
+    if(k==='active') return orders.filter(function(o){return o.status!=='已完成';}).length;
+    return orders.filter(function(o){return o.status===k;}).length;
+  }
+  function renderChips(){
+    $('chips').innerHTML = RANGES.map(function(r){
+      return '<button type="button" role="tab" aria-selected="'+(RANGE===r[0])+'" class="chip'+(RANGE===r[0]?' on':'')+'" data-range="'+r[0]+'">'+r[1]+' '+countRange(r[0])+'</button>';
+    }).join('');
+  }
+  function filtered(){
+    var kw = ($('kw').value||'').trim().toLowerCase();
+    return orders.filter(function(o){
+      if(!matchRange(o)) return false;
+      if(!kw) return true;
+      if(String(o.orderNo).toLowerCase().indexOf(kw)>=0) return true;
+      return (o.items||[]).some(function(it){
+        return (String(it.productName)+' '+String(it.productType)+' '+String(it.status)).toLowerCase().indexOf(kw)>=0;
+      });
+    });
+  }
+  function itemHtml(it){
+    var ins = it.inspectionStatusLabel || '';
+    var pill = it.inspectionStatus==='completed' ? '<span class="pill ok">检验 '+esc(ins||'已完成')+'</span>'
+      : (it.inspectionStatus==='pending' ? '<span class="pill warn">检验 待检验</span>' : (ins?'<span class="pill">检验 '+esc(ins)+'</span>':''));
+    return '<div class="it"><div class="it-top"><span class="it-name">'+esc(it.productName||'—')+'</span><span class="it-qty">数量 '+esc(it.quantity||0)+'</span></div>'
+      + '<div class="it-sub">'+(it.productType?'<span class="pill">'+esc(it.productType)+'</span>':'')
+      + (it.status?'<span class="pill">'+esc(it.status)+'</span>':'')
+      + pill
+      + (it.photoCount?'<span class="pill">照片 '+it.photoCount+'</span>':'')
+      + (it.traceCode?'<span class="pill">溯源 '+esc(it.traceCode)+'</span>':'')
+      + '</div></div>';
+  }
+  function cardHtml(o){
+    var open = !!openSet[o.orderNo];
+    var items = o.items || [];
+    return '<article class="card" data-no="'+esc(o.orderNo)+'">'
+      + '<div class="card-hd"><div class="no">'+esc(o.orderNo)+'</div>'
+      + '<span class="'+statusCls(o.status)+'">'+esc(o.status||'未知状态')+'</span>'
+      + '<div class="meta"><i>🧾 '+items.length+' 项</i><i>🚚 交期 '+(o.deliveryDate?esc(o.deliveryDate):'—')+'</i>'
+      + (o.hasPrinthead?'<i>🖨️ 带喷头</i>':'')+'</div>'
+      + '<button type="button" class="toggle" data-toggle="'+esc(o.orderNo)+'" aria-expanded="'+open+'">'+(open?'收起明细':'展开明细 '+items.length+' 项')+'</button>'
+      + '</div>'
+      + (open?'<div class="items">'+(items.length?items.map(itemHtml).join(''):'<div class="it-sub">暂无明细</div>')+'</div>':'')
+      + '</article>';
+  }
+  function render(){
+    var list = filtered();
+    var total = list.length;
+    var slice = list.slice(0, shown);
+    $('count').textContent = '共 ' + total + ' 单' + (SNAP.masked===false?'':'（脱敏演示）') + (total>shown?' · 已显示 '+slice.length:'') ;
+    $('reset').hidden = !(($('kw').value||'').trim() || RANGE!=='active');
+    if(!total){
+      $('list').innerHTML = '<div class="empty"><b>没有符合条件的订单</b>试试切换上方状态、换个关键词，或点「重置」回到在产列表</div>';
+      return;
+    }
+    var html = slice.map(cardHtml).join('');
+    if(total>shown){
+      html += '<button type="button" class="more" id="moreBtn">加载更多（还有 '+(total-shown)+' 单）</button>';
+    }
+    $('list').innerHTML = html;
+  }
+  function resetAll(){
+    clearTimeout(timer); timer=null;
+    $('kw').value=''; RANGE='active'; shown=PAGE; renderChips(); render();
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    var chip = t.closest ? t.closest('[data-range]') : null;
+    if(chip){ RANGE=chip.getAttribute('data-range'); shown=PAGE; renderChips(); render(); return; }
+    var tg = t.closest ? t.closest('[data-toggle]') : null;
+    if(tg){ var no=tg.getAttribute('data-toggle'); openSet[no]=!openSet[no]; render(); return; }
+    if(t.id==='moreBtn'){ shown+=PAGE; render(); return; }
+    if(t.id==='reset'){ resetAll(); }
+  });
+  $('kw').addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){ shown=PAGE; render(); }, 300);
+  });
+  $('kw').addEventListener('keydown', function(e){
+    if(e.key==='Enter'){ clearTimeout(timer); shown=PAGE; render(); this.blur(); }
+  });
+
+  renderNotice(); renderStats(); renderChips(); render();
+})();
+</script>
+</body>
+</html>
